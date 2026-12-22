@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PyTrivia — Kuis PyJogja</title>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="a4e2f8be-91ae-48a3-a1ba-0b50d7485e05"></script>
 <style>
   :root { --bg:#f7f7f5; --card:#fff; --ink:#222; --muted:#6b6b6b; --line:#e6e6e6; --ok:#2e9e5b; --bad:#d9534f; --accent:#306998; }
   * { box-sizing:border-box; }
@@ -16,7 +17,7 @@
   header a.active { border-color:var(--accent); color:var(--accent); }
   main { max-width:800px; margin:auto; padding:1.5rem 1rem 4rem; }
   .back { color:var(--muted); text-decoration:none; font-size:.9rem; }
-  .events { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:.75rem; }
+  .events { margin-top:.5rem; display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:.75rem; }
   .events a { display:block; background:var(--card); border-radius:10px; box-shadow:0 1px 3px #0001; padding:1rem; color:inherit; text-decoration:none; }
   .events a:hover { box-shadow:0 2px 8px #0002; }
   .events a .meta { margin-top:.5rem; }
@@ -43,6 +44,8 @@
   button.tag { margin:0 .3rem .3rem 0; padding:.2rem .6rem; }
   button.tag.on { background:var(--accent); color:#fff; }
   .search { width:100%; padding:.6rem .8rem; font:inherit; border:1px solid #ddd; border-radius:8px; margin-bottom:.5rem; }
+  footer { max-width:800px; margin:auto; padding:1rem 1rem 2rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); }
+  footer a { color:inherit; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:.75rem; }
   .tile { background:var(--card); border-radius:10px; box-shadow:0 1px 3px #0001; padding:1rem; }
   .tile b { display:block; font-size:1.8rem; color:var(--accent); }
@@ -145,6 +148,11 @@
       <ol class="list"><li v-for="q in traps"><qitem :q="q" :trap="true"></qitem></li></ol>
     </div>
   </main>
+  <footer>
+    Arsip kuis Mentimeter yang dimainkan di kopdar dan acara Python Jogja (PyJogja) sejak 2024, disimpan sebagai catatan dan referensi.
+    Data jawaban &amp; voting diambil dari hasil ekspor Mentimeter.
+    Dikelola oleh <a href="https://ismailsunni.id">Ismail Sunni</a> · <a href="https://github.com/ismailsunni/pytrivia">Source di GitHub</a>
+  </footer>
 </div>
 
 <script type="module">
@@ -213,7 +221,7 @@ const app = createApp({
   methods: { pct, avg },
   created() {
     const sync = () => { this.route = location.hash.slice(2); this.showAll = false; scrollTo(0, 0); };
-    addEventListener('hashchange', sync); sync();
+    addEventListener('hashchange', () => { sync(); window.umami?.track(); }); sync();
   },
 });
 app.component('qitem', {
