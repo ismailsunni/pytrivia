@@ -136,6 +136,10 @@
     </div>
 
     <div class="card">
+      <h3>🎨 Paling kreatif</h3>
+      <ol class="list"><li v-for="q in creative"><strong>{{ q.creative }}</strong><qitem :q="q"></qitem></li></ol>
+    </div>
+    <div class="card">
       <h3>😵 Paling sulit</h3>
       <ol class="list"><li v-for="q in hardest"><qitem :q="q"></qitem></li></ol>
     </div>
@@ -188,7 +192,7 @@ for (const r of parseCSV(qText)) {
     return { label, votes: +votes, correct: correct.includes(label) };
   }) : [];
   e.questions.push({
-    key: r.quiz_no + '-' + r.question_no, no: r.question_no, question: r.question, theme: r.theme, notes: r.notes,
+    key: r.quiz_no + '-' + r.question_no, no: r.question_no, question: r.question, theme: r.theme, notes: r.notes, creative: r.creative,
     options, answered: +r.answered_count || 0, participants: r.participants, correctPct: +r.correct_pct || 0,
     event: e, crowd: options.reduce((a, b) => (b.votes > a.votes ? b : a), options[0]),
   });
@@ -213,6 +217,7 @@ const app = createApp({
       played.forEach(q => (m[q.theme] ??= []).push(q));
       return Object.entries(m).map(([name, qs]) => ({ name, count: qs.length, avg: avg(qs) })).sort((a, b) => b.avg - a.avg);
     },
+    creative: () => events.flatMap(e => e.questions).filter(q => q.creative),
     hardest: () => by((a, b) => a.correctPct - b.correctPct, 5),
     easiest: () => by((a, b) => b.correctPct - a.correctPct, 5),
     traps: () => played.filter(q => !q.crowd.correct)
