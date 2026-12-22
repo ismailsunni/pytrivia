@@ -39,6 +39,10 @@
   .meta, .note { color:var(--muted); font-size:.85rem; margin-top:.4rem; }
   .note { font-style:italic; }
   .tag { display:inline-block; font-size:.75rem; padding:0 .4rem; border-radius:4px; background:#30699815; color:var(--accent); margin-left:.4rem; font-weight:400; }
+  a.tag, button.tag { text-decoration:none; border:0; font:inherit; font-size:.75rem; cursor:pointer; }
+  button.tag { margin:0 .3rem .3rem 0; padding:.2rem .6rem; }
+  button.tag.on { background:var(--accent); color:#fff; }
+  .search { width:100%; padding:.6rem .8rem; font:inherit; border:1px solid #ddd; border-radius:8px; margin-bottom:.5rem; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:.75rem; }
   .tile { background:var(--card); border-radius:10px; box-shadow:0 1px 3px #0001; padding:1rem; }
   .tile b { display:block; font-size:1.8rem; color:var(--accent); }
@@ -65,7 +69,13 @@
   <main v-if="!route">
     <h2>Semua Kuis</h2>
     <p class="sub">Arsip kuis Mentimeter di acara Python Jogja &amp; kawan-kawan. Pilih acara untuk mulai.</p>
-    <div class="events">
+    <input class="search" type="search" v-model="query" placeholder="Cari soal atau jawaban…">
+    <div><button v-for="t in themes" class="tag" :class="{ on: theme === t }" @click="theme = theme === t ? '' : t">{{ t }}</button></div>
+    <div v-if="query || theme" class="card">
+      <p class="sub">{{ results.length }} soal ditemukan</p>
+      <ol class="list"><li v-for="q in results" :key="q.key"><qitem :q="q"></qitem></li></ol>
+    </div>
+    <div v-else class="events">
       <a v-for="e in events" :key="e.no" :href="'#/quiz/' + e.no">
         <strong>{{ e.title }}</strong>
         <div class="meta">{{ e.date ? e.date + ' · ' : '' }}{{ e.questions.length }} soal · {{ e.participants }} peserta · {{ avg(e.played) }}% benar</div>
@@ -80,7 +90,7 @@
     <label><input type="checkbox" v-model="showAll"> Tampilkan semua jawaban</label>
     <div class="card">
       <div v-for="q in current.questions" :key="q.key" class="q" :class="{ revealed: showAll || picks[q.key] != null }">
-        <h3><span>{{ q.no }}.</span>{{ q.question }}<span class="tag">{{ q.theme }}</span></h3>
+        <h3><span>{{ q.no }}.</span>{{ q.question }}<a class="tag" href="#/" @click="theme = q.theme; query = ''">{{ q.theme }}</a></h3>
         <button v-for="(o, i) in q.options" class="opt"
                 :class="{ correct: o.correct, wrong: picks[q.key] === i && !o.correct }"
                 @click="picks[q.key] ?? (picks[q.key] = i)">
@@ -180,9 +190,15 @@ const played = events.flatMap(e => e.played);
 const by = (f, n) => [...played].sort(f).slice(0, n);
 
 const app = createApp({
-  data: () => ({ route: '', showAll: false, picks: reactive({}), events, played }),
+  data: () => ({ route: '', query: '', theme: '', showAll: false, picks: reactive({}), events, played }),
   computed: {
     current() { return this.events.find(e => 'quiz/' + e.no === this.route); },
+    themes: () => [...new Set(events.flatMap(e => e.questions.map(q => q.theme)))].sort(),
+    results() {
+      const words = this.query.toLowerCase().split(/\s+/).filter(Boolean);
+      return events.flatMap(e => e.questions).filter(q => (!this.theme || q.theme === this.theme) &&
+        words.every(w => (q.question + ' ' + q.options.map(o => o.label).join(' ')).toLowerCase().includes(w)));
+    },
     totalAnswers() { return played.reduce((s, q) => s + q.answered, 0); },
     byTheme() {
       const m = {};
@@ -205,9 +221,10 @@ app.component('qitem', {
   methods: { pct },
   template: `<div>{{ q.question }}</div>
     <div class="meta">
-      ✅ {{ q.options.filter(o => o.correct).map(o => o.label).join(' / ') }} · {{ q.correctPct }}% benar
-      <template v-if="trap"> · 👥 {{ pct(q.crowd.votes, q.answered) }}% pilih "{{ q.crowd.label }}"</template>
-      · <a :href="'#/quiz/' + q.event.no">{{ q.event.title }}</a>
+      <template v-if="q.options.length">✅ {{ q.options.filter(o => o.correct).map(o => o.label).join(' / ') }} · </template>
+      <template v-if="q.answered">{{ q.correctPct }}% benar · </template>
+      <template v-if="trap">👥 {{ pct(q.crowd.votes, q.answered) }}% pilih "{{ q.crowd.label }}" · </template>
+      <a :href="'#/quiz/' + q.event.no">{{ q.event.title }}</a>
     </div>`,
 });
 app.mount('#app');
