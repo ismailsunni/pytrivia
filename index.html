@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyTrivia — Kuis PyJogja</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#222; --muted:#777; --ok:#2e9e5b; --bad:#d9534f; --accent:#306998; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:760px; margin:auto; padding:1.5rem 1rem 4rem; }
+  header h1 { margin:0; color:var(--accent); }
+  header p { margin:.25rem 0 1rem; color:var(--muted); }
+  label.toggle { display:inline-flex; gap:.4rem; align-items:center; cursor:pointer; }
+  details { background:var(--card); border-radius:10px; margin:1rem 0; box-shadow:0 1px 3px #0001; }
+  summary { padding:1rem; cursor:pointer; font-weight:600; font-size:1.1rem; }
+  summary small { font-weight:400; color:var(--muted); margin-left:.5rem; }
+  .q { padding:1rem; border-top:1px solid #eee; }
+  .q h3 { margin:0 0 .5rem; font-size:1rem; font-weight:600; }
+  .q h3 span { color:var(--muted); margin-right:.4rem; }
+  .opt { position:relative; display:block; width:100%; text-align:left; margin:.3rem 0; padding:.5rem .75rem;
+         border:1px solid #ddd; border-radius:6px; background:#fff; font:inherit; cursor:pointer; overflow:hidden; }
+  .opt .bar { position:absolute; inset:0 auto 0 0; background:#0000000d; width:0; transition:width .4s; }
+  .opt .txt { position:relative; }
+  .opt .votes { position:relative; float:right; color:var(--muted); font-size:.9em; display:none; }
+  .revealed .opt { cursor:default; }
+  .revealed .opt .votes { display:inline; }
+  .revealed .opt.correct { border-color:var(--ok); background:#2e9e5b14; }
+  .revealed .opt.correct .bar { background:#2e9e5b33; }
+  .opt.picked.wrong { border-color:var(--bad); background:#d9534f14; }
+  .meta, .note { color:var(--muted); font-size:.85rem; margin-top:.4rem; }
+  .note { font-style:italic; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PyTrivia</h1>
+    <p>Arsip kuis Mentimeter di acara Python Jogja &amp; kawan-kawan. Pilih jawaban untuk melihat jawaban benar dan hasil voting peserta.</p>
+    <label class="toggle"><input type="checkbox" id="showAll"> Tampilkan semua jawaban</label>
+  </header>
+  <div id="quizzes"></div>
+</main>
+<script>
+function parseCSV(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const [head, ...data] = rows;
+  return data.map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function renderQuestion(r) {
+  const box = el('div', 'q');
+  const h = el('h3');
+  h.append(el('span', null, r.question_no + '.'), r.question);
+  box.append(h);
+
+  const correct = r.correct_answer.split(' | ');
+  const total = +r.answered_count || 0;
+  const opts = r.options_with_votes ? r.options_with_votes.split(' | ').map(o => {
+    const m = o.match(/^(.*) \((\d+)\)$/);
+    return { label: m[1], votes: +m[2] };
+  }) : [];
+
+  const buttons = opts.map(o => {
+    const b = el('button', 'opt' + (correct.includes(o.label) ? ' correct' : ''));
+    const bar = el('span', 'bar');
+    b.append(bar, el('span', 'votes', total ? `${o.votes} (${Math.round(o.votes / total * 100)}%)` : ''), el('span', 'txt', o.label));
+    b.onclick = () => {
+      if (box.classList.contains('revealed')) return;
+      b.classList.add('picked');
+      if (!b.classList.contains('correct')) b.classList.add('wrong');
+      reveal();
+    };
+    b.bar = bar; b.votes = o.votes;
+    box.append(b);
+    return b;
+  });
+
+  function reveal() {
+    box.classList.add('revealed');
+    buttons.forEach(b => b.bar.style.width = total ? (b.votes / total * 100) + '%' : 0);
+  }
+  box.reveal = reveal;
+
+  if (total) box.append(el('div', 'meta', `${r.correct_pct}% benar · ${total} dari ${r.participants} peserta menjawab`));
+  if (r.notes) box.append(el('div', 'note', r.notes));
+  return box;
+}
+
+fetch('questions.csv').then(r => r.text()).then(text => {
+  const groups = new Map();
+  for (const r of parseCSV(text)) {
+    if (!groups.has(r.quiz_no)) groups.set(r.quiz_no, []);
+    groups.get(r.quiz_no).push(r);
+  }
+  const root = document.getElementById('quizzes');
+  let first = true;
+  for (const rows of groups.values()) {
+    const d = el('details');
+    d.open = first; first = false;
+    const s = el('summary', null, rows[0].quiz_title);
+    s.append(el('small', null, `${rows.length} soal · ${rows[0].participants} peserta`));
+    d.append(s, ...rows.map(renderQuestion));
+    root.append(d);
+  }
+  document.getElementById('showAll').onchange = e => {
+    if (e.target.checked) document.querySelectorAll('.q').forEach(q => q.reveal());
+    else location.reload();
+  };
+});
+</script>
+</body>
+</html>
