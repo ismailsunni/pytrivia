@@ -5,43 +5,138 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PyTrivia — Kuis PyJogja</title>
 <style>
-  :root { --bg:#f7f7f5; --card:#fff; --ink:#222; --muted:#777; --ok:#2e9e5b; --bad:#d9534f; --accent:#306998; }
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#222; --muted:#6b6b6b; --line:#e6e6e6; --ok:#2e9e5b; --bad:#d9534f; --accent:#306998; }
   * { box-sizing:border-box; }
   body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width:760px; margin:auto; padding:1.5rem 1rem 4rem; }
-  header h1 { margin:0; color:var(--accent); }
-  header p { margin:.25rem 0 1rem; color:var(--muted); }
-  label.toggle { display:inline-flex; gap:.4rem; align-items:center; cursor:pointer; }
-  details { background:var(--card); border-radius:10px; margin:1rem 0; box-shadow:0 1px 3px #0001; }
-  summary { padding:1rem; cursor:pointer; font-weight:600; font-size:1.1rem; }
-  summary small { font-weight:400; color:var(--muted); margin-left:.5rem; }
-  .q { padding:1rem; border-top:1px solid #eee; }
+  [v-cloak] { display:none; }
+  .layout { display:flex; min-height:100vh; }
+  nav { width:270px; flex-shrink:0; background:var(--card); border-right:1px solid var(--line); padding:1.25rem .75rem; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  nav h1 { margin:0 .5rem 1rem; color:var(--accent); font-size:1.4rem; }
+  nav a { display:block; padding:.45rem .6rem; border-radius:6px; color:inherit; text-decoration:none; font-size:.95rem; }
+  nav a small { display:block; color:var(--muted); font-size:.8rem; }
+  nav a:hover { background:#0000000a; }
+  nav a.active { background:var(--accent); color:#fff; }
+  nav a.active small { color:#ffffffcc; }
+  nav hr { border:0; border-top:1px solid var(--line); margin:.75rem 0; }
+  main { flex:1; max-width:800px; padding:1.5rem 1.5rem 4rem; }
+  main > h2 { margin:0; }
+  .sub { color:var(--muted); margin:.25rem 0 1rem; }
+  .card { background:var(--card); border-radius:10px; box-shadow:0 1px 3px #0001; margin:1rem 0; padding:1rem; }
+  .q + .q { border-top:1px solid var(--line); }
+  .q { padding:1rem 0; }
   .q h3 { margin:0 0 .5rem; font-size:1rem; font-weight:600; }
   .q h3 span { color:var(--muted); margin-right:.4rem; }
   .opt { position:relative; display:block; width:100%; text-align:left; margin:.3rem 0; padding:.5rem .75rem;
-         border:1px solid #ddd; border-radius:6px; background:#fff; font:inherit; cursor:pointer; overflow:hidden; }
-  .opt .bar { position:absolute; inset:0 auto 0 0; background:#0000000d; width:0; transition:width .4s; }
-  .opt .txt { position:relative; }
-  .opt .votes { position:relative; float:right; color:var(--muted); font-size:.9em; display:none; }
+         border:1px solid #ddd; border-radius:6px; background:#fff; font:inherit; color:inherit; cursor:pointer; overflow:hidden; }
+  .opt .bar { position:absolute; inset:0 auto 0 0; background:#0000000d; transition:width .4s; }
+  .opt .txt, .opt .votes { position:relative; }
+  .opt .votes { float:right; color:var(--muted); font-size:.9em; }
   .revealed .opt { cursor:default; }
-  .revealed .opt .votes { display:inline; }
   .revealed .opt.correct { border-color:var(--ok); background:#2e9e5b14; }
   .revealed .opt.correct .bar { background:#2e9e5b33; }
-  .opt.picked.wrong { border-color:var(--bad); background:#d9534f14; }
+  .opt.wrong { border-color:var(--bad); background:#d9534f14; }
   .meta, .note { color:var(--muted); font-size:.85rem; margin-top:.4rem; }
   .note { font-style:italic; }
+  .tag { display:inline-block; font-size:.75rem; padding:0 .4rem; border-radius:4px; background:#30699815; color:var(--accent); margin-left:.4rem; font-weight:400; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:.75rem; }
+  .tile { background:var(--card); border-radius:10px; box-shadow:0 1px 3px #0001; padding:1rem; }
+  .tile b { display:block; font-size:1.8rem; color:var(--accent); }
+  .tile span { color:var(--muted); font-size:.85rem; }
+  .card h3 { margin:0 0 .75rem; font-size:1.05rem; }
+  .row { display:grid; grid-template-columns:minmax(120px, 40%) 1fr 3.5rem; gap:.5rem; align-items:center; margin:.3rem 0; font-size:.9rem; }
+  .row .track { height:14px; }
+  .row .fill { height:100%; background:var(--accent); border-radius:0 4px 4px 0; }
+  .row .val { text-align:right; font-variant-numeric:tabular-nums; }
+  .row a { color:inherit; }
+  ol.list { margin:0; padding-left:1.4rem; }
+  ol.list li { margin:.5rem 0; }
+  ol.list .meta { margin:0; }
+  @media (max-width: 760px) {
+    .layout { display:block; }
+    nav { width:auto; height:auto; position:static; border-right:0; border-bottom:1px solid var(--line); display:flex; gap:.25rem; overflow-x:auto; padding:.5rem; }
+    nav h1, nav hr, nav a small { display:none; }
+    nav a { white-space:nowrap; }
+    main { padding:1rem; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
+<div id="app" class="layout" v-cloak>
+  <nav>
     <h1>PyTrivia</h1>
-    <p>Arsip kuis Mentimeter di acara Python Jogja &amp; kawan-kawan. Pilih jawaban untuk melihat jawaban benar dan hasil voting peserta.</p>
-    <label class="toggle"><input type="checkbox" id="showAll"> Tampilkan semua jawaban</label>
-  </header>
-  <div id="quizzes"></div>
-</main>
-<script>
+    <a href="#/insights" :class="{ active: route === 'insights' }">📊 Insights</a>
+    <hr>
+    <a v-for="e in events" :key="e.no" :href="'#/' + e.no" :class="{ active: route === e.no }">
+      {{ e.title }}<small>{{ e.date || '' }}{{ e.date ? ' · ' : '' }}{{ e.questions.length }} soal</small>
+    </a>
+  </nav>
+
+  <main v-if="current">
+    <h2>{{ current.title }}</h2>
+    <p class="sub">{{ current.date ? current.date + ' · ' : '' }}{{ current.questions.length }} soal · {{ current.participants }} peserta</p>
+    <label><input type="checkbox" v-model="showAll"> Tampilkan semua jawaban</label>
+    <div class="card">
+      <div v-for="q in current.questions" :key="q.key" class="q" :class="{ revealed: showAll || picks[q.key] != null }">
+        <h3><span>{{ q.no }}.</span>{{ q.question }}<span class="tag">{{ q.theme }}</span></h3>
+        <button v-for="(o, i) in q.options" class="opt"
+                :class="{ correct: o.correct, wrong: picks[q.key] === i && !o.correct }"
+                @click="picks[q.key] ?? (picks[q.key] = i)">
+          <span class="bar" :style="{ width: (showAll || picks[q.key] != null) && q.answered ? o.votes / q.answered * 100 + '%' : 0 }"></span>
+          <span class="votes" v-if="(showAll || picks[q.key] != null) && q.answered">{{ o.votes }} ({{ pct(o.votes, q.answered) }}%)</span>
+          <span class="txt">{{ o.label }}</span>
+        </button>
+        <div class="meta" v-if="q.answered">{{ q.correctPct }}% benar · {{ q.answered }} dari {{ q.participants }} peserta menjawab</div>
+        <div class="note" v-if="q.notes">{{ q.notes }}</div>
+      </div>
+    </div>
+  </main>
+
+  <main v-else-if="route === 'insights' && events.length">
+    <h2>Insights</h2>
+    <p class="sub">Ringkasan dari semua kuis yang pernah dimainkan.</p>
+    <div class="tiles">
+      <div class="tile"><b>{{ events.length }}</b><span>acara</span></div>
+      <div class="tile"><b>{{ played.length }}</b><span>soal dimainkan</span></div>
+      <div class="tile"><b>{{ totalAnswers.toLocaleString('id') }}</b><span>jawaban masuk</span></div>
+      <div class="tile"><b>{{ avg(played) }}%</b><span>rata-rata jawaban benar</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Rata-rata jawaban benar per tema</h3>
+      <div v-for="t in byTheme" class="row" :title="`${t.name}: ${t.avg}% benar dari ${t.count} soal`">
+        <span>{{ t.name }} <small class="sub">({{ t.count }})</small></span>
+        <div class="track"><div class="fill" :style="{ width: t.avg + '%' }"></div></div>
+        <span class="val">{{ t.avg }}%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Rata-rata jawaban benar per acara</h3>
+      <div v-for="e in events" class="row" :title="`${e.title}: ${avg(e.played)}% benar, ${e.participants} peserta`">
+        <a :href="'#/' + e.no">{{ e.title }}</a>
+        <div class="track"><div class="fill" :style="{ width: avg(e.played) + '%' }"></div></div>
+        <span class="val">{{ avg(e.played) }}%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>😵 Paling sulit</h3>
+      <ol class="list"><li v-for="q in hardest"><qitem :q="q"></qitem></li></ol>
+    </div>
+    <div class="card">
+      <h3>😎 Paling mudah</h3>
+      <ol class="list"><li v-for="q in easiest"><qitem :q="q"></qitem></li></ol>
+    </div>
+    <div class="card">
+      <h3>🪤 Paling menjebak <small class="sub">— mayoritas kompak memilih jawaban salah</small></h3>
+      <ol class="list"><li v-for="q in traps"><qitem :q="q" :trap="true"></qitem></li></ol>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { createApp, reactive } from 'https://unpkg.com/vue@3.5/dist/vue.esm-browser.prod.js';
+
 function parseCSV(t) {
   const rows = []; let row = [], f = '', q = false;
   for (let i = 0; i < t.length; i++) {
@@ -57,73 +152,62 @@ function parseCSV(t) {
   return data.map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
 }
 
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-}
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const avg = qs => qs.length ? Math.round(qs.reduce((s, q) => s + q.correctPct, 0) / qs.length) : 0;
 
-function renderQuestion(r) {
-  const box = el('div', 'q');
-  const h = el('h3');
-  h.append(el('span', null, r.question_no + '.'), r.question);
-  box.append(h);
-
+const [qText, eText] = await Promise.all(['questions.csv', 'events.csv'].map(f => fetch(f).then(r => r.text())));
+const dates = Object.fromEntries(parseCSV(eText).map(e => [e.quiz_no, e.date]));
+const events = [];
+for (const r of parseCSV(qText)) {
+  let e = events.find(e => e.no === r.quiz_no);
+  if (!e) events.push(e = { no: r.quiz_no, title: r.quiz_title, date: dates[r.quiz_no], participants: r.participants, questions: [] });
   const correct = r.correct_answer.split(' | ');
-  const total = +r.answered_count || 0;
-  const opts = r.options_with_votes ? r.options_with_votes.split(' | ').map(o => {
-    const m = o.match(/^(.*) \((\d+)\)$/);
-    return { label: m[1], votes: +m[2] };
+  const options = r.options_with_votes ? r.options_with_votes.split(' | ').map(o => {
+    const [, label, votes] = o.match(/^(.*) \((\d+)\)$/);
+    return { label, votes: +votes, correct: correct.includes(label) };
   }) : [];
-
-  const buttons = opts.map(o => {
-    const b = el('button', 'opt' + (correct.includes(o.label) ? ' correct' : ''));
-    const bar = el('span', 'bar');
-    b.append(bar, el('span', 'votes', total ? `${o.votes} (${Math.round(o.votes / total * 100)}%)` : ''), el('span', 'txt', o.label));
-    b.onclick = () => {
-      if (box.classList.contains('revealed')) return;
-      b.classList.add('picked');
-      if (!b.classList.contains('correct')) b.classList.add('wrong');
-      reveal();
-    };
-    b.bar = bar; b.votes = o.votes;
-    box.append(b);
-    return b;
+  e.questions.push({
+    key: r.quiz_no + '-' + r.question_no, no: r.question_no, question: r.question, theme: r.theme, notes: r.notes,
+    options, answered: +r.answered_count || 0, participants: r.participants, correctPct: +r.correct_pct || 0,
+    event: e, crowd: options.reduce((a, b) => (b.votes > a.votes ? b : a), options[0]),
   });
-
-  function reveal() {
-    box.classList.add('revealed');
-    buttons.forEach(b => b.bar.style.width = total ? (b.votes / total * 100) + '%' : 0);
-  }
-  box.reveal = reveal;
-
-  if (total) box.append(el('div', 'meta', `${r.correct_pct}% benar · ${total} dari ${r.participants} peserta menjawab`));
-  if (r.notes) box.append(el('div', 'note', r.notes));
-  return box;
 }
+events.forEach(e => e.played = e.questions.filter(q => q.answered && q.options.length));
+const played = events.flatMap(e => e.played);
+const by = (f, n) => [...played].sort(f).slice(0, n);
 
-fetch('questions.csv').then(r => r.text()).then(text => {
-  const groups = new Map();
-  for (const r of parseCSV(text)) {
-    if (!groups.has(r.quiz_no)) groups.set(r.quiz_no, []);
-    groups.get(r.quiz_no).push(r);
-  }
-  const root = document.getElementById('quizzes');
-  let first = true;
-  for (const rows of groups.values()) {
-    const d = el('details');
-    d.open = first; first = false;
-    const s = el('summary', null, rows[0].quiz_title);
-    s.append(el('small', null, `${rows.length} soal · ${rows[0].participants} peserta`));
-    d.append(s, ...rows.map(renderQuestion));
-    root.append(d);
-  }
-  document.getElementById('showAll').onchange = e => {
-    if (e.target.checked) document.querySelectorAll('.q').forEach(q => q.reveal());
-    else location.reload();
-  };
+const app = createApp({
+  data: () => ({ route: '', showAll: false, picks: reactive({}), events, played }),
+  computed: {
+    current() { return this.events.find(e => e.no === this.route); },
+    totalAnswers() { return played.reduce((s, q) => s + q.answered, 0); },
+    byTheme() {
+      const m = {};
+      played.forEach(q => (m[q.theme] ??= []).push(q));
+      return Object.entries(m).map(([name, qs]) => ({ name, count: qs.length, avg: avg(qs) })).sort((a, b) => b.avg - a.avg);
+    },
+    hardest: () => by((a, b) => a.correctPct - b.correctPct, 5),
+    easiest: () => by((a, b) => b.correctPct - a.correctPct, 5),
+    traps: () => played.filter(q => !q.crowd.correct)
+      .sort((a, b) => b.crowd.votes / b.answered - a.crowd.votes / a.answered).slice(0, 5),
+  },
+  methods: { pct, avg },
+  created() {
+    const sync = () => { this.route = location.hash.slice(2) || events[0].no; this.showAll = false; };
+    addEventListener('hashchange', sync); sync();
+  },
 });
+app.component('qitem', {
+  props: ['q', 'trap'],
+  methods: { pct },
+  template: `<div>{{ q.question }}</div>
+    <div class="meta">
+      ✅ {{ q.options.filter(o => o.correct).map(o => o.label).join(' / ') }} · {{ q.correctPct }}% benar
+      <template v-if="trap"> · 👥 {{ pct(q.crowd.votes, q.answered) }}% pilih "{{ q.crowd.label }}"</template>
+      · <a :href="'#/' + q.event.no">{{ q.event.title }}</a>
+    </div>`,
+});
+app.mount('#app');
 </script>
 </body>
 </html>
