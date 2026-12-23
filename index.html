@@ -61,30 +61,65 @@
   ol.list { margin:0; padding-left:1.4rem; }
   ol.list li { margin:.5rem 0; }
   ol.list .meta { margin:0; }
+  .filters { display:flex; gap:.5rem; }
+  .filters select { font:inherit; border:1px solid #ddd; border-radius:8px; padding:0 .5rem; margin-bottom:.5rem; max-width:40%; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  th, td { text-align:left; padding:.45rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { cursor:pointer; white-space:nowrap; user-select:none; color:var(--muted); font-weight:600; }
+  th.num, td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover { background:#30699808; }
+  td.wrong { color:var(--bad); }
+  main.wide, header div.wide { max-width:1100px; }
+  @media (max-width: 700px) { .hide-sm { display:none; } }
 </style>
 </head>
 <body>
 <div id="app" v-cloak>
-  <header><div>
+  <header><div :class="{ wide: route === 'soal' }">
     <b>PyTrivia</b>
-    <a href="#/" :class="{ active: route !== 'insights' }">Kuis</a>
+    <a href="#/" :class="{ active: !route || current }">Kuis</a>
+    <a href="#/soal" :class="{ active: route === 'soal' }">Soal</a>
     <a href="#/insights" :class="{ active: route === 'insights' }">Insights</a>
   </div></header>
 
   <main v-if="!route">
     <h2>Semua Kuis</h2>
     <p class="sub">Arsip kuis Mentimeter di acara Python Jogja &amp; kawan-kawan. Pilih acara untuk mulai.</p>
-    <input class="search" type="search" v-model="query" placeholder="Cari soal atau jawaban…">
-    <div><button v-for="t in themes" class="tag" :class="{ on: theme === t }" @click="theme = theme === t ? '' : t">{{ t }}</button></div>
-    <div v-if="query || theme" class="card">
-      <p class="sub">{{ results.length }} soal ditemukan</p>
-      <ol class="list"><li v-for="q in results" :key="q.key"><qitem :q="q"></qitem></li></ol>
-    </div>
-    <div v-else class="events">
+    <div class="events">
       <a v-for="e in events" :key="e.no" :href="'#/quiz/' + e.no">
         <strong>{{ e.title }}</strong>
         <div class="meta">{{ e.date ? e.date + ' · ' : '' }}{{ e.questions.length }} soal · {{ e.participants }} peserta · {{ avg(e.played) }}% benar</div>
       </a>
+    </div>
+  </main>
+
+  <main v-else-if="route === 'soal'" class="wide">
+    <h2>Semua Soal</h2>
+    <p class="sub">{{ results.length }} dari {{ allQuestions.length }} soal · klik judul kolom untuk mengurutkan, klik baris untuk membuka kuisnya · <a href="questions.csv" download>Download CSV</a></p>
+    <div class="filters">
+      <input class="search" type="search" v-model="query" placeholder="Cari soal atau jawaban…">
+      <select v-model="eventNo"><option value="">Semua acara</option><option v-for="e in events" :value="e.no">{{ e.title }}</option></select>
+    </div>
+    <div><button v-for="t in themes" class="tag" :class="{ on: theme === t }" @click="theme = theme === t ? '' : t">{{ t }}</button></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr>
+          <th v-for="c in columns" :class="c.cls" @click="sortBy(c.key)">{{ c.label }} {{ sort.key === c.key ? (sort.dir > 0 ? '▲' : '▼') : '' }}</th>
+        </tr></thead>
+        <tbody>
+          <tr v-for="q in sorted" :key="q.key" @click="open(q)">
+            <td class="hide-sm">{{ q.event.title }}</td>
+            <td>{{ q.question }}</td>
+            <td>{{ q.answer }}</td>
+            <td class="hide-sm" :class="{ wrong: q.crowd && !q.crowd.correct }">{{ q.crowd?.votes ? q.crowd.label : '' }}</td>
+            <td class="hide-sm">{{ q.theme }}</td>
+            <td class="num">{{ q.answered ? q.correctPct + '%' : '–' }}</td>
+            <td class="num hide-sm">{{ q.answered || '–' }}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </main>
 
@@ -95,7 +130,7 @@
     <label><input type="checkbox" v-model="showAll"> Tampilkan semua jawaban</label>
     <div class="card">
       <div v-for="q in current.questions" :key="q.key" class="q" :class="{ revealed: showAll || picks[q.key] != null }">
-        <h3><span>{{ q.no }}.</span>{{ q.question }}<a class="tag" href="#/" @click="theme = q.theme; query = ''">{{ q.theme }}</a></h3>
+        <h3><span>{{ q.no }}.</span>{{ q.question }}<a class="tag" href="#/soal" @click="theme = q.theme; query = ''">{{ q.theme }}</a></h3>
         <qmedia v-for="m in q.media" :src="m"></qmedia>
         <button v-for="(o, i) in q.options" class="opt"
                 :class="{ correct: o.correct, wrong: picks[q.key] === i && !o.correct }"
@@ -197,6 +232,7 @@ for (const r of parseCSV(qText)) {
   e.questions.push({
     key: r.quiz_no + '-' + r.question_no, no: r.question_no, question: r.question, theme: r.theme, notes: r.notes, creative: r.creative, media: r.media ? r.media.split(' | ') : [],
     options, answered: +r.answered_count || 0, participants: r.participants, correctPct: +r.correct_pct || 0,
+    answer: options.filter(o => o.correct).map(o => o.label).join(' / '), order: events.length,
     event: e, crowd: options.reduce((a, b) => (b.votes > a.votes ? b : a), options[0]),
   });
 }
@@ -205,13 +241,29 @@ const played = events.flatMap(e => e.played);
 const by = (f, n) => [...played].sort(f).slice(0, n);
 
 const app = createApp({
-  data: () => ({ route: '', query: '', theme: '', showAll: false, picks: reactive({}), events, played }),
+  data: () => ({ route: '', query: '', theme: '', eventNo: '', sort: { key: 'event', dir: 1 }, showAll: false, picks: reactive({}), events, played }),
   computed: {
     current() { return this.events.find(e => 'quiz/' + e.no === this.route); },
+    allQuestions: () => events.flatMap(e => e.questions),
+    columns: () => [
+      { key: 'event', label: 'Acara', cls: 'hide-sm' }, { key: 'question', label: 'Soal' }, { key: 'answer', label: 'Jawaban benar' },
+      { key: 'crowd', label: 'Pilihan terbanyak', cls: 'hide-sm' }, { key: 'theme', label: 'Tema', cls: 'hide-sm' },
+      { key: 'correctPct', label: '% benar', cls: 'num' }, { key: 'answered', label: 'Penjawab', cls: 'num hide-sm' },
+    ],
+    sorted() {
+      const { key, dir } = this.sort;
+      const val = q => key === 'event' ? q.order + q.no / 1000 : key === 'crowd' ? q.crowd?.label ?? ''
+        : key === 'correctPct' ? (q.answered ? q.correctPct : null) : q[key];
+      return [...this.results].sort((a, b) => {
+        const x = val(a), y = val(b);
+        if (x === null || y === null) return (x === null) - (y === null);
+        return dir * (typeof x === 'number' ? x - y : x.localeCompare(y, 'id'));
+      });
+    },
     themes: () => [...new Set(events.flatMap(e => e.questions.map(q => q.theme)))].sort(),
     results() {
       const words = this.query.toLowerCase().split(/\s+/).filter(Boolean);
-      return events.flatMap(e => e.questions).filter(q => (!this.theme || q.theme === this.theme) &&
+      return this.allQuestions.filter(q => (!this.theme || q.theme === this.theme) && (!this.eventNo || q.event.no === this.eventNo) &&
         words.every(w => (q.question + ' ' + q.options.map(o => o.label).join(' ')).toLowerCase().includes(w)));
     },
     totalAnswers() { return played.reduce((s, q) => s + q.answered, 0); },
@@ -226,7 +278,11 @@ const app = createApp({
     traps: () => played.filter(q => !q.crowd.correct)
       .sort((a, b) => b.crowd.votes / b.answered - a.crowd.votes / a.answered).slice(0, 5),
   },
-  methods: { pct, avg },
+  methods: {
+    pct, avg,
+    sortBy(key) { this.sort = { key, dir: this.sort.key === key ? -this.sort.dir : ['correctPct', 'answered'].includes(key) ? -1 : 1 }; },
+    open(q) { location.hash = '#/quiz/' + q.event.no; },
+  },
   created() {
     const sync = () => { this.route = location.hash.slice(2); this.showAll = false; scrollTo(0, 0); };
     addEventListener('hashchange', () => { sync(); window.umami?.track(); }); sync();
