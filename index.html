@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PyTrivia — Kuis PyJogja</title>
+<meta name="description" content="Arsip kuis Mentimeter dari kopdar dan acara Python Jogja (PyJogja) sejak 2024: main ulang kuisnya, cari soal, dan lihat insight jawaban peserta.">
+<link rel="canonical" href="https://ismailsunni.id/pytrivia/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ismailsunni.id/pytrivia/">
+<meta property="og:title" content="PyTrivia — Kuis PyJogja">
+<meta property="og:description" content="Arsip kuis Mentimeter dari kopdar dan acara Python Jogja (PyJogja) sejak 2024: main ulang kuisnya, cari soal, dan lihat insight jawaban peserta.">
+<meta property="og:image" content="https://ismailsunni.id/pytrivia/og.png">
+<meta property="og:locale" content="id_ID">
+<meta name="twitter:card" content="summary_large_image">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="a4e2f8be-91ae-48a3-a1ba-0b50d7485e05"></script>
 <style>
   :root { --bg:#f7f7f5; --card:#fff; --ink:#222; --muted:#6b6b6b; --line:#e6e6e6; --ok:#2e9e5b; --bad:#d9534f; --accent:#306998; }
@@ -12,7 +21,7 @@
   [v-cloak] { display:none; }
   header { background:var(--card); border-bottom:1px solid var(--line); }
   header div { max-width:800px; margin:auto; padding:.75rem 1rem; display:flex; align-items:center; gap:1.25rem; }
-  header b { color:var(--accent); font-size:1.3rem; margin-right:auto; }
+  header a.brand { color:var(--accent); font-size:1.3rem; font-weight:700; margin-right:auto; border:0; }
   header a { color:inherit; text-decoration:none; padding:.3rem .2rem; border-bottom:2px solid transparent; }
   header a.active { border-color:var(--accent); color:var(--accent); }
   main { max-width:800px; margin:auto; padding:1.5rem 1rem 4rem; }
@@ -78,7 +87,7 @@
 <body>
 <div id="app" v-cloak>
   <header><div :class="{ wide: route === 'soal' }">
-    <b>PyTrivia</b>
+    <a class="brand" href="#/">PyTrivia</a>
     <a href="#/" :class="{ active: !route || current }">Kuis</a>
     <a href="#/soal" :class="{ active: route === 'soal' }">Soal</a>
     <a href="#/insights" :class="{ active: route === 'insights' }">Insights</a>
