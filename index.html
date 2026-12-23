@@ -294,7 +294,7 @@ const app = createApp({
   },
   created() {
     const sync = () => { this.route = location.hash.slice(2); this.showAll = false; scrollTo(0, 0); };
-    addEventListener('hashchange', () => { sync(); window.umami?.track(); }); sync();
+    addEventListener('hashchange', () => { sync(); window.umami?.track(p => ({ ...p, url: location.href, title: document.title })); }); sync();
   },
 });
 app.component('qmedia', {
