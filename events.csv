@@ -1,13 +1,13 @@
-quiz_no,quiz_title,date,type,location,plus_code
-1,Kuis - Bancakan 2026,,,,
-2,Kuis - 10 Tahun PyJogja Desember 2026,,,,
-3,Kuis - Kopdar PyJogja Oktober 2026,,,,
-4,Kuis - Swalayan PyJogja 2026,2026-04-18,Syawalan,Ruang Literasi Kaliurang,8C53+2C
-5,Kuis - Kopdar PyJogja Februari 2026,2026-02-14,Lightning Talks,UTDI,6C44+WW8
-6,Kuis - JogjaDevs 2025,2025-12-20,Cross Community,SV UGM,69FF+QMX
-7,PyTrivia - Kopdar PyJogja Oktober 2025,2025-10-18,Regular Talks,UIN Sunan Kalijaga,697V+WH
-8,PyTrivia - Kopdar PyJogja Juli 2025,2025-07-26,Lightning Talks,Jogja Cozy Space,798R+CC4
-9,PyTrivia - Syawalan PyJo 2025,2025-04-26,Syawalan,Ruang Literasi Kaliurang,8C53+2C
-10,PyTrivia - PyCon APAC ID 2024,2024-10-25,PyCon APAC,Universitas Nahdlatul Ulama Yogyakarta,686J+V5
-11,Kuis MeetUp PyJogja - 21 Sept 2024,2024-09-21,Regular Talks,Berijalan Techno Center,699W+45
-12,Kuis Syawalan PyJo 2024,2024-04-27,Syawalan,Villa Putih RWID,995J+Q5V
+quiz_no,quiz_title,date,location,plus_code
+1,Kuis - Bancakan 2026,2026-12-19,Universitas Teknologi Yogyakarta,7924+X5
+2,Kuis - 10 Tahun PyJogja Desember 2026,2026-12-05,Garuda Spark Innovation Hub (GSIH),
+3,Kuis - Kopdar PyJogja September 2026,2026-09-26,Qiscus,
+4,Kuis - Swalayan PyJogja 2026,2026-04-18,Ruang Literasi Kaliurang,8C53+2C
+5,Kuis - Kopdar PyJogja Februari 2026,2026-02-14,UTDI,6C44+WW8
+6,Kuis - JogjaDevs 2025,2025-12-20,SV UGM,69FF+QMX
+7,PyTrivia - Kopdar PyJogja Oktober 2025,2025-10-18,UIN Sunan Kalijaga,697V+WH
+8,PyTrivia - Kopdar PyJogja Juli 2025,2025-07-26,Jogja Cozy Space,798R+CC4
+9,PyTrivia - Syawalan PyJo 2025,2025-04-26,Ruang Literasi Kaliurang,8C53+2C
+10,PyTrivia - PyCon APAC ID 2024,2024-10-25,Universitas Nahdlatul Ulama Yogyakarta,686J+V5
+11,Kuis MeetUp PyJogja - 21 Sept 2024,2024-09-21,Berijalan Techno Center,699W+45
+12,Kuis Syawalan PyJo 2024,2024-04-27,Villa Putih RWID,995J+Q5V

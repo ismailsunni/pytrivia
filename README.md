@@ -5,7 +5,7 @@ Archive of the Mentimeter quizzes played at Python Jogja (PyJogja) and related e
 Live: https://ismailsunni.github.io/pytrivia/
 
 - `questions.csv`: all questions, answers and votes (the `theme` column feeds the insights page)
-- `events.csv`: one row per event with date (YYYY-MM-DD), type, location and Plus Code (linked to Google Maps)
+- `events.csv`: one row per event with date (YYYY-MM-DD), location and Plus Code (linked to Google Maps)
 - `index.html`: the site (Vue 3 from CDN, no build step): quiz list, per-event quiz pages, a sortable table of all questions, and insights
 
 Preview locally: `python -m http.server`, then open http://localhost:8000.

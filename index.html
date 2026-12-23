@@ -128,7 +128,7 @@
     <a class="back" href="#/">← Semua kuis</a>
     <h2>{{ current.title }}</h2>
     <p class="sub">
-      <template v-for="x in [current.date, current.type]">{{ x ? x + ' · ' : '' }}</template>
+      <template v-if="current.date">{{ current.date }} · </template>
       <template v-if="current.location"><a v-if="current.map" :href="current.map" target="_blank" rel="noopener">{{ current.location }}</a><template v-else>{{ current.location }}</template> · </template>
       {{ current.questions.length }} soal · {{ current.participants }} peserta
     </p>
@@ -226,7 +226,7 @@ const avg = qs => qs.length ? Math.round(qs.reduce((s, q) => s + q.correctPct, 0
 const [qText, eText] = await Promise.all(['questions.csv', 'events.csv'].map(f => fetch(f).then(r => r.text())));
 const fmtDate = d => d ? new Date(d).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
 const meta = Object.fromEntries(parseCSV(eText).map(e => [e.quiz_no, {
-  date: fmtDate(e.date), type: e.type, location: e.location,
+  date: fmtDate(e.date), location: e.location,
   map: e.plus_code && 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.plus_code + ' Yogyakarta'),
 }]));
 const events = [];
