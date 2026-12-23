@@ -90,7 +90,8 @@
     <div class="events">
       <a v-for="e in events" :key="e.no" :href="'#/quiz/' + e.no">
         <strong>{{ e.title }}</strong>
-        <div class="meta">{{ e.date ? e.date + ' · ' : '' }}{{ e.questions.length }} soal · {{ e.participants }} peserta · {{ avg(e.played) }}% benar</div>
+        <div class="meta" v-if="e.date || e.location">{{ [e.date, e.location].filter(Boolean).join(' · ') }}</div>
+        <div class="meta">{{ e.questions.length }} soal · {{ e.participants }} peserta · {{ avg(e.played) }}% benar</div>
       </a>
     </div>
   </main>
@@ -126,7 +127,11 @@
   <main v-else-if="current">
     <a class="back" href="#/">← Semua kuis</a>
     <h2>{{ current.title }}</h2>
-    <p class="sub">{{ current.date ? current.date + ' · ' : '' }}{{ current.questions.length }} soal · {{ current.participants }} peserta</p>
+    <p class="sub">
+      <template v-for="x in [current.date, current.type]">{{ x ? x + ' · ' : '' }}</template>
+      <template v-if="current.location"><a v-if="current.map" :href="current.map" target="_blank" rel="noopener">{{ current.location }}</a><template v-else>{{ current.location }}</template> · </template>
+      {{ current.questions.length }} soal · {{ current.participants }} peserta
+    </p>
     <label><input type="checkbox" v-model="showAll"> Tampilkan semua jawaban</label>
     <div class="card">
       <div v-for="q in current.questions" :key="q.key" class="q" :class="{ revealed: showAll || picks[q.key] != null }">
@@ -219,11 +224,15 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const avg = qs => qs.length ? Math.round(qs.reduce((s, q) => s + q.correctPct, 0) / qs.length) : 0;
 
 const [qText, eText] = await Promise.all(['questions.csv', 'events.csv'].map(f => fetch(f).then(r => r.text())));
-const dates = Object.fromEntries(parseCSV(eText).map(e => [e.quiz_no, e.date]));
+const fmtDate = d => d ? new Date(d).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const meta = Object.fromEntries(parseCSV(eText).map(e => [e.quiz_no, {
+  date: fmtDate(e.date), type: e.type, location: e.location,
+  map: e.plus_code && 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.plus_code + ' Yogyakarta'),
+}]));
 const events = [];
 for (const r of parseCSV(qText)) {
   let e = events.find(e => e.no === r.quiz_no);
-  if (!e) events.push(e = { no: r.quiz_no, title: r.quiz_title, date: dates[r.quiz_no], participants: r.participants, questions: [] });
+  if (!e) events.push(e = { no: r.quiz_no, title: r.quiz_title, ...meta[r.quiz_no], participants: r.participants, questions: [] });
   const correct = r.correct_answer.split(' | ');
   const options = r.options_with_votes ? r.options_with_votes.split(' | ').map(o => {
     const [, label, votes] = o.match(/^(.*) \((\d+)\)$/);
